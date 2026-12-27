@@ -1,5 +1,5 @@
-// OmniShell-style terminal: understands commands and plain English,
-// and recovers from typos the way the real agent recovers from failed commands.
+// A small terminal inspired by OmniShell. It maps commands, plain-English questions and typos to
+// answers with keyword rules; no model is called.
 (function () {
   const S = window.SITE;
   const body = document.getElementById("term-body");
@@ -20,6 +20,7 @@
   };
   const kv = (pairs) => out(pairs.map(([k, v]) => `<span>${esc(k)}</span><span>${v}</span>`).join(""), "kv");
   const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text || href)}</a>`;
+  const showClock = (tab) => setTimeout(() => { window.OffClock?.show(tab); goTo("offclock"); }, 600);
   const goTo = (id) => window.SiteScroll?.(document.getElementById(id));
 
   const commands = {
@@ -38,7 +39,7 @@
         kv([
           ["studying", "B.Tech Computer Science, KIET University (2025–2029), CGPA 8.00"],
           ["based in", esc(S.location.city)],
-          ["looking for", "SWE, AI/ML and full-stack internships"],
+          ["looking for", "freelance projects, and software, AI and full-stack internships"],
         ]);
       },
     },
@@ -61,6 +62,7 @@
         out(esc(p.summary));
         p.facts.forEach((f) => out("  • " + esc(f)));
         out("stack: " + esc(p.tech.join(", ")), "dim");
+        if (p.live) out("live: " + link(p.live));
         out("code: " + link(p.repo));
       },
     },
@@ -82,21 +84,21 @@
       run() {
         out("Chess is how I switch off. I mostly love tactics.");
         out("My latest game is on the board, replayed move by move. Taking you there…", "dim");
-        setTimeout(() => goTo("chess"), 600);
+        showClock("chess");
       },
     },
     music: {
       desc: "what I listen to",
       run() {
         out("On repeat: " + S.artists.map((a) => `<span class="hl">${esc(a.name)}</span>`).join(", "));
-        setTimeout(() => goTo("music"), 600);
+        showClock("music");
       },
     },
     films: {
       desc: "my four favourite films",
       run() {
         S.films.forEach((f) => out(`  ${esc(f.title)} <span class="dim">(${f.year}, ${esc(f.director)})</span>`));
-        setTimeout(() => goTo("films"), 600);
+        showClock("films");
       },
     },
     contact: {
@@ -110,12 +112,39 @@
         ]);
       },
     },
+    pricing: {
+      desc: "what a project costs",
+      run() {
+        if (S.freelance.startingPrice) out(esc(S.freelance.startingPrice) + ".");
+        out("It depends on what you need. Send a few sentences and I'll reply with what I'd build, how long it takes and what it costs, before any work starts.");
+        out("Taking you to the form…", "dim");
+        setTimeout(() => goTo("brief-wrap"), 1400);
+      },
+    },
+    call: {
+      desc: "talk to me",
+      run() {
+        const wa = S.contact.whatsapp.replace(/\D/g, "");
+        if (S.contact.booking) out("Pick a time: " + link(S.contact.booking));
+        if (wa) out("WhatsApp: " + link("https://wa.me/" + wa, "message me"));
+        out(`${S.contact.booking || wa ? "Or email" : "Email me a time that suits you:"} <a href="mailto:${S.email}?subject=${encodeURIComponent("Can we talk?")}">${esc(S.email)}</a>`);
+      },
+    },
+    demos: {
+      desc: "things you can try right now",
+      run() {
+        S.projects.filter((p) => p.live).forEach((p) => out(`<span class="hl">${esc(p.name)}</span> runs in your browser: ${link(p.live)}`));
+        out(`<span class="hl">DepthWizard</span>'s town is on this page: <a href="#p-depthwizard">raise the river</a>`);
+        out(`Or <a href="#sketch">sketch a site</a> for your own business.`);
+      },
+    },
+    location: { desc: "where I am", run() { out(`${esc(S.location.city)}, UTC+5:30. I already work remotely, for Outlier.`); } },
     freelance: {
       desc: "hire me for a project",
       run() {
         out("Yes, I take on freelance projects. Here's what I build:");
-        S.freelance.services.forEach((sv) => out(`  • <span class="hl">${esc(sv.name)}</span>  <span class="dim">${esc(sv.proofText)}</span>`));
-        out(`Send a brief from the form, or email <a href="mailto:${S.email}?subject=Project%20enquiry">${esc(S.email)}</a>. Taking you to the form…`, "dim");
+        S.freelance.services.forEach((sv) => out(`  • <span class="hl">${esc(sv.name)}</span>  <span class="dim">proof: ${esc(sv.proofText)}</span>`));
+        out(`Send a brief from the form, or email <a href="mailto:${S.email}?subject=Project%20enquiry">${esc(S.email)}</a>. Taking you there…`, "dim");
         setTimeout(() => goTo("hire"), 900);
       },
     },
@@ -145,7 +174,7 @@
           `os       B.Tech CS, year 2`,
           `kernel   C++ / Python / TypeScript`,
           `uptime   building since 2025`,
-          `shell    omnishell (self-correcting)`,
+          `shell    keyword rules, no model`,
         ];
         art.forEach((a, i) => out(`<span class="plan">${esc(a)}</span>   ${info[i]}`));
       },
@@ -167,7 +196,11 @@
 
   // plain-English intents → commands
   const intents = [
-    [/\b(freelanc|clients?|quote|pricing|price|cost|rates?|work with|build (me|my|us|a|an)|website for|app for|project for|commission)/, "freelance"],
+    [/\b(charge|quote|pricing|price|prices|cost|costs|rates?|budget|expensive|cheap|fees?)\b|how much/, "pricing"],
+    [/\b(call|meeting|meet|phone|number|whatsapp|chat with you|book)\b/, "call"],
+    [/\b(demos?|live|try (it|something|them))\b/, "demos"],
+    [/\b(freelanc|clients?|work with|build (me|my|us|a|an)|make (me|my|us|a|an)|website for|app for|project for|commission|available|availability|do you do|can you do|offer)/, "freelance"],
+    [/\b(where|based|location|located|city|country|time ?zone|remote)\b/, "location"],
     [/\b(hire|hiring|recruit)/, "sudo hire-me"],
     [/\b(built|build|projects?|made|portfolio|work on)\b/, "projects"],
     [/\b(fresh ?route|dispatch|produce|spoilage)/, "open freshroute"],
@@ -208,7 +241,7 @@
     const [name, ...rest] = text.toLowerCase().split(/\s+/);
     const arg = rest.join(" ");
 
-    if (commands[name]) return commands[name].run(arg);
+    if (Object.hasOwn(commands, name)) return commands[name].run(arg);
 
     busy = true;
     status.textContent = "thinking";
@@ -232,7 +265,7 @@
         const [n, ...a] = hit[1].split(" ");
         commands[n].run(a.join(" "));
       } else {
-        out("I couldn't turn that into a command. Try <span class=\"hl\">help</span>, or ask about projects, chess, music or films.", "err");
+        out("I couldn't turn that into a command. Try <span class=\"hl\">help</span>, or ask about projects, prices or how to reach me.", "err");
       }
     }
     busy = false;
@@ -266,7 +299,7 @@
     }
   });
 
-  ["what have you built?", "can you build my website?", "do you play chess?", "neofetch", "sudo hire-me"].forEach((s) => {
+  ["what have you built?", "how much do you charge?", "any live demos?", "do you play chess?", "sudo hire-me"].forEach((s) => {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = s;
     b.addEventListener("click", () => { if (!busy) execute(s); input.focus({ preventScroll: true }); });
@@ -280,9 +313,7 @@
   }
   async function bootLines() {
     const lines = [
-      ["omnishell v3 · natural language → shell", "dim"],
-      ["loading profile… <span class=\"hl\">sarfaraz</span> ✓", "dim"],
-      ["Hi. Ask me anything about Sarfaraz, or type <span class=\"hl\">help</span>.", ""],
+            ["Hi. Ask me anything about Sarfaraz, or type <span class=\"hl\">help</span>.", ""],
     ];
     for (const [l, c] of lines) { out(l, c); await wait(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280); }
   }
@@ -300,7 +331,7 @@
     idleRunning = true;
     await boot();
     await wait(1600);
-    for (const q of ["whoami", "what have you built?", "neofetch"]) {
+    for (const q of ["whoami", "what have you built?"]) {
       if (touched || !inView) break;
       input.placeholder = "";
       for (const ch of q) {

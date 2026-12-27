@@ -146,6 +146,7 @@
     } catch {
       $("game-facts").innerHTML = `<div><dt>Latest game</dt><dd>Couldn't load it right now. Try again in a minute.</dd></div>`;
     }
+    document.querySelector(".replay").hidden = frames.length < 2; // nothing to replay if the game didn't load
     $("rp-scrub").max = frames.length - 1;
     buildBoard();
     go(0);

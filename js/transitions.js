@@ -3,7 +3,6 @@
 //  - each section is a panel that slides up over the last one: it arrives narrower with
 //    rounded top corners and widens to full bleed, while the panel it covers sinks back and dims
 //  - crossing into a section flashes its altitude on the right, rolling from the old height
-//  - section headings rise out of a mask once, as their section arrives
 (function () {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panels = [...document.querySelectorAll("main > section")];
@@ -18,7 +17,7 @@
   }
   window.SiteScroll = (el) => {
     if (!el) return;
-    if (lenis) lenis.scrollTo(el, { duration: 1.6, easing: easeInOutExpo });
+    if (lenis) lenis.scrollTo(el, { duration: 1.6, easing: easeInOutExpo, offset: -(parseFloat(getComputedStyle(el).scrollMarginTop) || 0) });
     else el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   };
   document.addEventListener("click", (e) => {
@@ -27,38 +26,27 @@
     const target = document.querySelector(a.getAttribute("href"));
     if (!target) return;
     e.preventDefault();
+    window.TopNav?.close();
     window.SiteScroll(target);
+    if (a.classList.contains("skip")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
     history.replaceState(null, "", a.getAttribute("href"));
   });
 
   /* ---------- colour journey ---------- */
   // The page descends from the summit to the sea: cold blue-grey at the top, warming through
-  // moss and sand in the middle, then deep teal at sea level. Each section is one step.
+  // moss, then deep teal at sea level. Each section is one step. The light meadow section (#hire) and the
+  // underwater one (#offclock) bring their own colours from styles.css.
   const DEPTH = {
     top: "#0c1820",
-    shell: "#0b1a26",
     projects: "#0d1c24",
-    work: "#101d22",
-    stack: "#131e20",
-    hire: "#161f1d",
-    chess: "#1a1f1a",
+    work: "#15211f",
+    stack: "#121f21",
+    shell: "#0c1c23",
     contact: "#06191e",
   };
   panels.forEach((p) => { if (DEPTH[p.id]) p.style.setProperty("--night", DEPTH[p.id]); });
 
   if (reduced) return;
-
-  /* ---------- heading reveals ---------- */
-  const heads = document.querySelectorAll(".section-head h2, .room-title, .contact-big");
-  heads.forEach((h) => {
-    h.innerHTML = `<span class="rv"><span class="rv-in">${h.innerHTML}</span></span>`;
-  });
-  const headObs = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("rv-on"); headObs.unobserve(e.target); }
-    });
-  }, { threshold: 0.6 });
-  heads.forEach((h) => headObs.observe(h));
 
   /* ---------- stacked panels ---------- */
   panels.forEach((p, i) => { p.classList.add("panel"); p.style.zIndex = String(i + 1); });
@@ -90,9 +78,10 @@
       const next = panels[i + 1];
       const pout = next ? clamp((vh - next.getBoundingClientRect().top) / vh) : 0;
       if (pout > 0 && pout < 1) {
-        const k = ease(pout);
-        p.style.transform = `translate3d(0, ${k * vh * 0.28}px, 0) scale(${1 - k * 0.07})`;
-        p.style.opacity = String(1 - k * 0.65);
+        // hold still until the next panel is a third of the way up, so nothing fades while it's being read
+        const k = ease(clamp((pout - 0.34) / 0.66));
+        p.style.transform = `translate3d(0, ${k * vh * 0.16}px, 0) scale(${1 - k * 0.05})`;
+        p.style.opacity = String(1 - k * 0.6);
         p.style.willChange = "transform, opacity";
       } else if (p.style.transform) {
         p.style.transform = "";
@@ -122,7 +111,7 @@
     (function tick(now) {
       const k = Math.min(1, (now - t0) / 900);
       shown = Math.round(from + (to - from) * ease(k));
-      num.textContent = shown.toLocaleString("en-IN") + " m";
+      num.textContent = shown.toLocaleString("en-IN").replace("-", "−") + " m";
       if (k < 1) rolling = requestAnimationFrame(tick);
     })(t0);
   }

@@ -1,0 +1,72 @@
+/* The outreach page (work/index.html): the light map theme from styles.css, for business owners. */
+body.lowland { --rail: calc(var(--gutter) - 8px); }
+.lowland .topbar { position: absolute; padding-inline: max(var(--gutter), calc((100vw - var(--max)) / 2)); }
+.lowland .mark-start { fill: var(--night); }
+.lowland main h2 { font-size: clamp(2.2rem, 4vw, 3.4rem); font-weight: 700; letter-spacing: -0.025em; max-width: 20ch; }
+.lowland main > .section { padding-block: clamp(64px, 8vw, 112px); max-width: none; }
+.lowland main > .section > *:not(.contours) { position: relative; max-width: var(--max); margin-inline: auto; }
+.lowland main > .section > .contours { left: 0; transform: none; }
+
+.w-hero.section { padding-top: clamp(104px, 11vw, 140px); }
+.w-hero h1 { font-size: clamp(2.5rem, 5.5vw, 5.2rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; }
+.w-name { position: relative; display: inline-block; max-width: 100%; vertical-align: baseline; }
+.w-name input {
+  field-sizing: content; min-width: 4ch; max-width: 100%; padding: 0; border: 0; border-bottom: 0.07em solid var(--h-sand); border-radius: 0;
+  background: none; color: var(--h-sand); font: inherit; letter-spacing: inherit; text-overflow: ellipsis; caret-color: var(--paper);
+}
+.w-name input::placeholder { color: var(--h-sand); opacity: 1; }
+.w-name input:focus { outline: none; background: rgba(255, 255, 255, 0.45); }
+.w-name input:focus::placeholder { opacity: 0.35; }
+.w-ruler { position: absolute; visibility: hidden; white-space: pre; left: 0; top: 0; }
+.lowland main > .section > .w-lead { margin-top: 20px; margin-bottom: clamp(28px, 3.4vw, 48px); font-size: var(--t-md); line-height: 1.5; color: var(--mist); }
+.w-lead { text-wrap: pretty; }
+.w-lead #lead { color: var(--paper); font-weight: 500; }
+
+/* the case studies sit on the deeper lowland tint so the hero reads as its own sheet */
+.lowland main > .w-cases { --night: #bccba0; --mist: #34493d; }
+.case { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); align-items: center; margin-top: clamp(48px, 7vw, 100px) !important; }
+.case.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+.case.flip .case-copy { order: 2; }
+.case h3 { font-size: clamp(1.7rem, 2.7vw, 2.4rem); line-height: 1.1; }
+.case-copy p { margin-top: 16px; max-width: 46ch; color: var(--mist); font-size: 1.1rem; }
+.case-copy .case-fact { font-family: var(--f-display); font-weight: 600; color: var(--paper); font-size: 1.25rem; }
+.case-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.case-links a:not(.btn) { color: var(--h-sand); text-underline-offset: 3px; }
+.case-links .btn { color: var(--night); }
+.case-art { margin: 0; }
+.case-art .screen-frame { box-shadow: 0 40px 60px -36px rgba(20, 37, 31, 0.8), 0 0 0 1px rgba(20, 37, 31, 0.15); }
+.case-art img { width: 100%; height: auto; }
+.case-art figcaption { margin-top: 14px; font-size: 0.92rem; color: var(--mist); }
+.case-art.pair { display: grid; grid-template-columns: repeat(12, 1fr); align-items: start; }
+.case-art.pair .screen-frame:nth-child(1) { grid-area: 1 / 1 / 2 / 11; }
+.case-art.pair .screen-frame:nth-child(2) { grid-area: 1 / 5 / 2 / 13; margin-top: 36%; z-index: 1; }
+.case-art.pair figcaption { grid-column: 1 / -1; }
+.w-more { margin-top: clamp(56px, 7vw, 96px) !important; font-size: var(--t-md); }
+.w-more a { color: var(--h-sand); text-underline-offset: 4px; }
+
+.w-offer h2 + * { margin-top: 32px !important; }
+.w-offer .services + h2 { margin-top: clamp(56px, 7vw, 96px) !important; }
+.lowland main > .w-ask { --night: #14251f; --paper: #e8eedb; --mist: #b3c3ae; --rule: #3c5347; --h-sand: #d9b26f; color: var(--paper); }
+.w-ask-inner { display: grid; grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.faq details { border-bottom: 1px solid var(--rule); }
+.faq details:first-child { border-top: 1px solid var(--rule); }
+.faq summary { display: flex; justify-content: space-between; gap: 20px; padding: 20px 0; cursor: pointer; list-style: none; font-family: var(--f-display); font-weight: 600; font-size: var(--t-md); line-height: 1.25; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 14px; height: 14px; margin-top: 7px; background: linear-gradient(var(--h-sand), var(--h-sand)) 50% / 100% 2px no-repeat, linear-gradient(var(--h-sand), var(--h-sand)) 50% / 2px 100% no-repeat; transition: background-size 0.25s; }
+.faq details[open] summary::after { background-size: 100% 2px, 2px 0; }
+.faq summary:hover { color: var(--h-sand); }
+.faq details p { padding: 0 40px 24px 0; max-width: 60ch; color: var(--mist); font-size: 1.1rem; }
+
+.w-start .hire-sub, .w-start .brief { margin-top: 0; }
+.w-start .hire-sub { font-size: clamp(2.2rem, 4vw, 3.4rem); font-weight: 700; letter-spacing: -0.025em; }
+.w-start .brief-intro p { font-size: 1.1rem; }
+.w-start.section { padding-bottom: 32px; }
+.lowland .foot a { color: inherit; margin-left: 18px; }
+
+@media (max-width: 860px) {
+  .case, .case.flip, .w-ask-inner { grid-template-columns: minmax(0, 1fr); }
+  .case.flip .case-copy { order: 0; }
+  .w-hero.section { padding-top: 104px; }
+  .lowland .mark span { display: inline; }
+  .lowland .foot span:last-child a:first-child { margin-left: 0; }
+}

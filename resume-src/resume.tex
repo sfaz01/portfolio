@@ -1,0 +1,81 @@
+% Source for assets/Mohd_Sarfaraz_Resume.pdf. Build: pdflatex resume.tex
+\documentclass[letterpaper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,left=0.5in,right=0.5in,top=0.4in,bottom=0.35in]{geometry}
+\usepackage{titlesec,enumitem,tabularx,microtype}
+\usepackage[hidelinks,pdftitle={Mohd Sarfaraz, Resume},pdfauthor={Mohd Sarfaraz}]{hyperref}
+\input{glyphtounicode}\pdfgentounicode=1
+\pagestyle{empty}\raggedright\setlength{\tabcolsep}{0in}\urlstyle{same}
+\titlespacing*{\section}{0pt}{5pt}{3pt}
+\titleformat{\section}{\scshape\raggedright\large}{}{0em}{}[\color{black}\titlerule]
+\usepackage{xcolor}
+\setlist[itemize]{leftmargin=0.32in,itemsep=0.2pt,topsep=0.5pt,parsep=0pt,partopsep=0pt,label=\textbullet}
+\newcommand{\entry}[4]{\vspace{1pt}\begin{tabular*}{0.98\textwidth}[t]{l@{\extracolsep{\fill}}r}\textbf{#1} & #2 \\ \textit{\small #3} & \textit{\small #4} \\\end{tabular*}\vspace{-1pt}}
+\newcommand{\proj}[3]{\vspace{1pt}\begin{tabular*}{0.98\textwidth}[t]{l@{\extracolsep{\fill}}r}\textbf{#1} & \textit{\small #2} \\ \multicolumn{2}{l}{\textit{\small #3}} \\\end{tabular*}\vspace{-1pt}}
+\newcommand{\link}[2]{\href{#1}{\underline{#2}}}
+\begin{document}
+\begin{center}
+{\Huge\bfseries Mohd Sarfaraz}\\[3pt]
+\small Ghaziabad, India $|$ \link{mailto:sarfaraz92006@gmail.com}{sarfaraz92006@gmail.com} $|$ \link{https://sfaz01.github.io/portfolio/}{\textbf{sfaz01.github.io/portfolio}}\\[1pt]
+\link{https://www.linkedin.com/in/sfaz01/}{linkedin.com/in/sfaz01} $|$ \link{https://github.com/sfaz01}{github.com/sfaz01} $|$ \link{https://leetcode.com/u/sfaz_01/}{leetcode.com/u/sfaz\_01}
+\end{center}\vspace{-10pt}
+
+\section{Summary}
+{\small\leftskip=0.15in Computer Science undergraduate (B.Tech, CGPA 8.00/10) seeking Software Engineering, AI/ML or Full-Stack Development internships, with hands-on experience in LLM agents, machine learning, computer vision and full-stack web development.\par}\vspace{2pt}
+
+\section{Education}
+\hspace*{0.15in}\begin{minipage}{0.97\textwidth}\entry{KIET University}{Ghaziabad, India}{Bachelor of Technology (B.Tech) in Computer Science; CGPA: 8.00/10}{Sep 2025 -- 2029 (Expected)}
+\small\begin{itemize}\item \textbf{Coursework:} Data Structures \& Algorithms, Object-Oriented Programming, Discrete Mathematics, DBMS\end{itemize}\end{minipage}
+
+\section{Experience}
+\hspace*{0.15in}\begin{minipage}{0.97\textwidth}\entry{AI Research Intern}{Dec 2025 -- Present}{AI Skills Lab, KIET University}{Ghaziabad, India}
+\small\begin{itemize}
+\item Built \textbf{OmniShell}, an LLM agent (Python, LangChain) that converts natural language into Linux commands.
+\item Designed self-correcting error recovery; cut command-lookup time by about \textbf{70\%} over 15+ workflows.
+\item Prototyped agentic AI workflows (tool calling, multi-step planning, prompt engineering) for lab research projects.
+\end{itemize}
+\normalsize\entry{AI Training Contributor (Freelance)}{Jul 2026 -- Present}{Outlier}{Remote}
+\small\begin{itemize}
+\item Rank LLM responses on coding and reasoning tasks for correctness, instruction-following and AI safety.
+\item Write reference solutions in Python and C++ used as RLHF and supervised fine-tuning (SFT) training data.
+\end{itemize}\end{minipage}
+
+\section{Projects}
+\hspace*{0.15in}\begin{minipage}{0.97\textwidth}\proj{FreshRoute -- Dispatch Optimizer for Perishable Produce}{\link{https://sfaz01.github.io/freshroute/}{Live app}}{TypeScript, React, HiGHS (WebAssembly), Web Workers, Vite, Vitest, GitHub Actions}
+\small\begin{itemize}
+\item Formulated a mixed-integer programming (MIP) dispatch model solved to a certified optimum in the browser.
+\item Cut simulated spoilage from \textbf{23.3\% to 14.7\%} vs.\ FEFO over 11 scenarios; beat both baselines in \textbf{30/30} tests.
+\item Explained decisions via LP shadow prices; Monte Carlo stress-tested each plan on 100 sampled futures.
+\item Wrote 57 Vitest tests incl.\ an objective-vs-ledger check; CI/CD via GitHub Actions to GitHub Pages.
+\end{itemize}
+\normalsize\proj{bitandbites Blog -- Multi-Tenant AI Blogging SaaS}{\link{https://github.com/sfaz01/bitandbites-blog}{Code}}{Next.js, TypeScript, Supabase (PostgreSQL), Claude API, Zod, Tailwind CSS, Docker, Vitest}
+\small\begin{itemize}
+\item Built a SaaS that turns client ideas into fact-checked, SEO-optimized blog posts; onboarded first client.
+\item Enforced tenant isolation with PostgreSQL row-level security (RLS), verified by a cross-tenant isolation test suite.
+\item Built a streaming, Zod-validated generative AI pipeline on the Claude API with automated fact-checking.
+\item Shipped a super-admin console for tenant onboarding and usage tracking; Dockerized, 80+ unit tests.
+\end{itemize}
+\normalsize\proj{DepthWizard -- Satellite Image to 3D Terrain (Computer Vision)}{SIH 2026 (ISRO), \link{https://github.com/sfaz01/depth-wizard3D}{Code}}{Python, PyTorch, Depth Anything V2, FastAPI, scikit-learn, Rasterio, Three.js}
+\small\begin{itemize}
+\item Reconstructed metric 3D terrain from one RGB satellite image (no stereo/LiDAR) via deep learning.
+\item Built stratified RANSAC calibration to SRTM data: \textbf{0.02\%} slope error vs.\ 8.12\% for OLS on a synthetic DEM.
+\item Built a WebGL2 terrain viewer in Three.js with flythrough and live elevation, served via FastAPI.
+\end{itemize}\end{minipage}
+
+\section{Technical Skills}
+{\small\leftskip=0.15in
+\textbf{Languages}: C++, Python, TypeScript, JavaScript, Java, SQL\\
+\textbf{Web \& Backend}: React, Next.js, Node.js, FastAPI, Spring Boot, REST APIs, Tailwind CSS, Three.js, WebGL\\
+\textbf{Databases}: PostgreSQL, Supabase, MySQL, Redis, MongoDB\\
+\textbf{AI / ML}: Machine Learning, Deep Learning, Computer Vision, LLMs, Generative AI, AI Agents, RAG, PyTorch\\
+\textbf{Cloud \& DevOps}: AWS (EC2, S3, Lambda), Docker, CI/CD, GitHub Actions, Linux, Git, WebAssembly\\
+\textbf{Optimization \& Testing}: MIP/LP (HiGHS), Monte Carlo, RANSAC, Vitest, Pytest, Unit \& Integration Testing\\
+\textbf{CS Fundamentals}: DSA, OOP, DBMS, Operating Systems, Computer Networks, System Design\par}\vspace{2pt}
+
+\section{Certifications \& Achievements}
+{\small\leftskip=0.15in
+\textbf{Certifications}: AWS Certified Cloud Practitioner (Amazon Web Services); Linux Fundamentals (Red Hat)\\
+\textbf{Achievements}: Smart India Hackathon (SIH) 2026 -- built DepthWizard for an ISRO problem statement\par}
+\end{document}

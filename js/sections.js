@@ -9,9 +9,9 @@
     new IntersectionObserver(([e]) => fn(e.isIntersecting), { threshold }).observe(el);
 
   /* ---------- projects ---------- */
-  // On wide screens the copy scrolls on the left while one sticky stage on the right shows the
-  // demo of whichever project is in the middle of the screen. On narrow screens each demo sits
-  // under its own project.
+  // On wide screens the copy scrolls on the left while a sticky stage on the right shows the project in
+  // the middle of the screen: its real screenshot on a tilted plane, with a working piece floating in
+  // front. On narrow screens each exhibit sits under its own project.
   function renderProjects() {
     const root = $("#project-list");
     root.innerHTML = `<div class="project-copies"></div><div class="stage"><div class="stage-inner"></div></div>`;
@@ -23,32 +23,38 @@
       art.id = "p-" + p.id;
       art.innerHTML = `
         <div class="project-copy">
-          <p class="project-what">${esc(p.what)}</p>
           <h3 class="project-name">${esc(p.name)}</h3>
+          <p class="project-what">${esc(p.what)}</p>
           <p class="project-summary">${esc(p.summary)}</p>
           <ul class="project-facts">${p.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
           <div class="tech">${p.tech.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
-          <a class="project-link" href="${p.repo}" target="_blank" rel="noopener">View the code on GitHub</a>
+          <div class="project-links">
+            ${p.live ? `<a class="btn btn-solid" href="${p.live}" target="_blank" rel="noopener" data-stat="live-${p.id}">Open the live app</a>` : ""}
+            <a class="btn btn-ghost" href="${p.repo}" target="_blank" rel="noopener">View the code</a>
+          </div>
         </div>`;
-      const demo = document.createElement("div");
-      demo.className = "demo";
-      demo.dataset.demo = p.demo;
+      const ex = document.createElement("div");
+      ex.className = "exhibit" + (p.solo ? " solo" : "");
+      ex.innerHTML = `
+        ${!p.solo && p.shot ? `<figure class="screen"><div class="screen-frame"><img src="${p.shot}" width="1600" height="954" alt="${esc(p.shotAlt)}" loading="lazy" decoding="async" /></div><figcaption>${esc(p.shotNote)}</figcaption></figure>` : ""}
+        <div class="demo" data-demo="${p.demo}"></div>`;
       copies.appendChild(art);
-      return { art, demo };
+      return { art, ex, p };
     });
 
     const wide = window.matchMedia("(min-width: 861px)");
-    function place() {
-      pairs.forEach(({ art, demo }) => (wide.matches ? stage : art).appendChild(demo));
-    }
+    const place = () => pairs.forEach(({ art, ex }) => (wide.matches ? stage : art).appendChild(ex));
     place();
     wide.addEventListener("change", place);
-    pairs.forEach(({ demo }) => demos[demo.dataset.demo]?.(demo));
+    pairs.forEach(({ ex, p }) => demos[p.demo]?.(ex.querySelector(".demo"), p));
 
+    let active = -1;
     function activate(i) {
-      pairs.forEach(({ art, demo }, k) => {
+      if (i === active || i < 0) return;
+      active = i;
+      pairs.forEach(({ art, ex }, k) => {
         art.classList.toggle("is-active", k === i);
-        demo.classList.toggle("is-active", k === i);
+        ex.classList.toggle("is-active", k === i);
       });
     }
     activate(0);
@@ -56,6 +62,16 @@
       entries.forEach((e) => { if (e.isIntersecting) activate(pairs.findIndex((p) => p.art === e.target)); });
     }, { rootMargin: "-45% 0px -45% 0px" });
     pairs.forEach(({ art }) => io.observe(art));
+
+    // the two layers part a little as the pointer moves across the stage
+    if (!reduced && matchMedia("(hover: hover)").matches) {
+      stage.addEventListener("pointermove", (e) => {
+        const r = stage.getBoundingClientRect();
+        stage.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+        stage.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      });
+      stage.addEventListener("pointerleave", () => { stage.style.setProperty("--px", 0); stage.style.setProperty("--py", 0); });
+    }
   }
 
   /* ---------- timeline ---------- */
@@ -74,10 +90,11 @@
   const sp = $("#stack-projects");
   skillsEl.innerHTML = Object.entries(S.skills)
     .map(([group, items]) => `<div class="skill-group"><h3>${esc(group)}</h3><div>${items
-      .map((s) => `<button type="button" class="skill${usedBy(s).length ? " used" : ""}" data-skill="${esc(s)}">${esc(s)}</button>`)
+      .map((s) => `<button type="button" class="skill" data-skill="${esc(s)}">${esc(s)}</button>`)
       .join("")}</div></div>`)
     .join("");
   sp.innerHTML = S.projects.map((p) => `<li data-id="${p.id}"><b>${esc(p.name)}</b><span>${esc(p.what)}</span></li>`).join("");
+  $("#also").textContent = `I also know ${S.alsoKnow.slice(0, -1).join(", ")} and ${S.alsoKnow.at(-1)}, from work, coursework and practice.`;
   $("#creds").innerHTML = S.credentials.map((c) => `<li>${esc(c)}</li>`).join("");
 
   let pinned = null;
@@ -133,6 +150,9 @@
   }
 
   /* ---------- contact ---------- */
+  // Any link with data-stat counts as an event when visitor stats are on.
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-stat]"); if (a) window.Stats?.event(a.dataset.stat, a.textContent.trim()); });
+
   $("#email-text").textContent = S.email;
   $("#copy-email").addEventListener("click", async () => {
     const hint = $("#email-hint");
@@ -148,14 +168,16 @@
 
   /* ================= project demos ================= */
   const demos = {
-    // FreshRoute: spoilage comparison + 30 random tests
+    // FreshRoute: spoilage against both baselines + 30 random tests
     bars(el) {
       el.innerHTML = `<div class="bars">
-          <div class="bar-row fefo"><span class="lab">FEFO</span><span class="track"><span class="fill"></span></span><span class="val" data-to="23.3">0%</span></div>
+          <p class="bars-title">Produce spoiled, lower is better</p>
+          <div class="bar-row fefo"><span class="lab">Oldest first</span><span class="track"><span class="fill"></span></span><span class="val" data-to="23.3">0%</span></div>
+          <div class="bar-row fefo mid"><span class="lab">With markdowns</span><span class="track"><span class="fill"></span></span><span class="val" data-to="18.0">0%</span></div>
           <div class="bar-row fr"><span class="lab">FreshRoute</span><span class="track"><span class="fill"></span></span><span class="val" data-to="14.7">0%</span></div>
           <div><p class="tests-lab">Random tests won: <b class="won">0</b> of 30</p><div class="tests">${"<i></i>".repeat(30)}</div></div>
         </div>
-        <span class="demo-caption">Produce spoiled, lower is better</span>
+        <span class="demo-caption">11 simulated scenarios, synthetic data</span>
         <button class="btn btn-ghost btn-sm demo-btn" type="button">Run again</button>`;
       const fills = el.querySelectorAll(".fill"), vals = el.querySelectorAll(".val"), cells = el.querySelectorAll(".tests i"), won = el.querySelector(".won");
       let running = false;
@@ -204,7 +226,7 @@
             <button type="button" class="leak">Read another tenant's posts</button></div>
           <div class="stream-out" aria-live="polite"></div>
         </div>
-        <span class="demo-caption">Each tenant only ever sees its own data</span>`;
+        <span class="demo-caption">A scripted taste. The real one calls Claude.</span>`;
       const outEl = el.querySelector(".stream-out");
       const btns = [...el.querySelectorAll(".tenants button:not(.leak)")];
       let current = names[0], token = 0;
@@ -217,7 +239,7 @@
         for (const w of text.split(" ")) { if (my !== token) return; p.textContent += w + " "; await wait(35); }
         if (my !== token) return;
         await wait(300);
-        outEl.insertAdjacentHTML("beforeend", `<span class="chk">✓ 3 claims fact-checked · schema valid · ready to publish</span>`);
+        outEl.insertAdjacentHTML("beforeend", `<span class="chk">✓ Claims checked, ready to publish</span>`);
       }
       btns.forEach((b) => b.addEventListener("click", () => {
         btns.forEach((x) => x.setAttribute("aria-pressed", x === b));
@@ -235,71 +257,49 @@
       onView(el, (v) => { if (v && !done) { done = true; generate(current); } });
     },
 
-    // DepthWizard: drag-to-rotate wireframe terrain
-    terrain(el) {
-      el.innerHTML = `<canvas aria-label="3D terrain. Drag to rotate." role="img"></canvas><span class="demo-caption">Drag to rotate · scroll the page as usual</span>`;
-      const cv = el.querySelector("canvas"), c = cv.getContext("2d");
-      const { fbm, ramp } = window.Noise;
-      const N = 42;
-      const hgt = [];
-      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-        const x = i / N, y = j / N;
-        const edge = Math.min(x, y, 1 - x, 1 - y) * 4;
-        hgt.push(Math.pow(fbm(x * 3 + 7, y * 3 + 2, 5), 1.6) * 2.1 * Math.min(1, edge + 0.2));
-      }
-      let yaw = 0.7, pitch = 0.95, drag = null, vis = false, w = 0, h = 0, dpr = 1;
-      function size() {
-        dpr = Math.min(devicePixelRatio || 1, 2);
-        w = el.clientWidth; h = el.clientHeight;
-        cv.width = w * dpr; cv.height = h * dpr;
-      }
-      function proj(i, j) {
-        const x = i / (N - 1) - 0.5, z = j / (N - 1) - 0.5, y = hgt[j * N + i] * 0.42;
-        const cx = Math.cos(yaw), sx = Math.sin(yaw);
-        const x1 = x * cx - z * sx, z1 = x * sx + z * cx;
-        const cp = Math.cos(pitch), sp = Math.sin(pitch);
-        // camera sits above the terrain looking down: far rows rise up the screen
-        const y2 = y * cp + z1 * sp, z2 = z1 * cp - y * sp;
-        const s = Math.min(w, h) * 1.05 / (2.2 + z2);
-        return [w / 2 + x1 * s * 1.6, h * 0.6 - y2 * s * 1.6];
-      }
-      function draw() {
-        c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        c.clearRect(0, 0, w, h);
-        c.lineWidth = 0.9;
-        const P = [];
-        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) P.push(proj(i, j));
-        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-          const k = j * N + i, [r, g, b] = ramp(hgt[k] / 0.75);
-          c.strokeStyle = `rgba(${r},${g},${b},0.8)`;
-          c.beginPath();
-          if (i < N - 1) { c.moveTo(...P[k]); c.lineTo(...P[k + 1]); }
-          if (j < N - 1) { c.moveTo(...P[k]); c.lineTo(...P[k + N]); }
-          c.stroke();
+    // DepthWizard: its own demo town and flood analysis, running live in 3D (js/flood.js)
+    flood(el, p) {
+      el.innerHTML = `<canvas role="img" aria-label="A 3D model of a river town. Drag to turn it."></canvas>
+        <img class="flood-still" src="${p.shot}" alt="${esc(p.shotAlt)}" loading="lazy" hidden />
+        <div class="flood-ui">
+          <label class="flood-level"><span>Raise the river</span><output id="flood-out">+0 m</output>
+            <input type="range" min="0" max="12" step="0.5" value="0" aria-describedby="flood-stats" /></label>
+          <p class="flood-stats" id="flood-stats" aria-live="polite"></p>
+        </div>`;
+      const slider = el.querySelector("input"), out = el.querySelector("output"), stats = el.querySelector(".flood-stats");
+      const nf = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
+      let town = null, touched = false, started = false;
+      const say = ({ rise, area, buildings, people }) => {
+        out.textContent = `+${rise} m`;
+        slider.style.setProperty("--fill", (rise / 12) * 100 + "%");
+        stats.innerHTML = area
+          ? `<b>${nf.format(area / 10000)} ha</b> under water, <b>${buildings}</b> ${buildings === 1 ? "building" : "buildings"} reached, about <b>${people}</b> people on flooded floors`
+          : "The river is at its normal level. Drag the slider, or drag the town to turn it.";
+      };
+      say({ rise: 0, area: 0 });
+      slider.addEventListener("input", () => { touched = true; town?.setRise(+slider.value); });
+      async function start() {
+        try {
+          const { loadTown, mountTown } = await import("./flood.js");
+          town = mountTown(el, await loadTown(), { reduced, onReport: say });
+          el.classList.add("ready");
+          town.setRise(+slider.value);
+        } catch (err) {
+          console.warn("The flood scene fell back to a screenshot:", err.message);
+          el.querySelector("canvas").remove();
+          el.querySelector(".flood-ui").remove();
+          el.querySelector(".flood-still").hidden = false;
         }
       }
-      function loop() {
-        if (vis) {
-          if (!drag && !reduced) yaw += 0.003;
-          draw();
-        }
-        requestAnimationFrame(loop);
-      }
-      el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture(e.pointerId); });
-      el.addEventListener("pointermove", (e) => {
-        if (!drag) return;
-        yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
-        pitch = Math.max(0.25, Math.min(1.4, drag.pitch + (e.clientY - drag.y) * 0.006));
-        if (reduced) draw();
-      });
-      el.addEventListener("pointerup", () => (drag = null));
-      el.style.touchAction = "pan-y";
-      el.style.cursor = "grab";
-      window.addEventListener("resize", () => { size(); draw(); });
-      // the demo can start hidden on the stage, so measure again whenever it appears
-      onView(el, (v) => { vis = v; if (v) { size(); draw(); } }, 0);
-      size(); draw();
-      requestAnimationFrame(loop);
+      // fetch three.js shortly before it's needed, and raise the river once, the first time it's seen
+      new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); start(); } }, { rootMargin: "800px" }).observe($("#p-depthwizard"));
+      onView(el, async (v) => {
+        if (!v || started) return;
+        started = true;
+        while (!town) { await wait(200); if (!el.isConnected || !el.querySelector("canvas")) return; if (reduced) await new Promise((r) => setTimeout(r, 200)); }
+        await wait(900);
+        for (let x = 0.5; x <= 5 && !touched; x += 0.5) { slider.value = x; town.setRise(x); await wait(170); }
+      }, 0.5);
     },
 
     // OmniShell: a looping transcript of the agent recovering from an error
@@ -308,7 +308,7 @@
       const box = el.querySelector(".mini-shell");
       const script = [
         ["u", "› compress the log files bigger than 100MB"],
-        ["a", "plan: find + gzip"],
+        ["a", "plan: find the big ones, then gzip them"],
         ["", "$ find /var/log -size +100M -exec gzip {} \\;"],
         ["no", "gzip: /var/log/syslog.1: Permission denied"],
         ["a", "↻ error read: needs elevated permissions, retrying"],

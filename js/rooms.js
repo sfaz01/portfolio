@@ -1,4 +1,4 @@
-// The lower half of the page: "Right now", the listening room, the screening room and the sea-level finale.
+// The bottom of the page: "Right now", the sea at 0 m, and the off-the-clock tabs below the surface.
 (function () {
   const S = window.SITE;
   const $ = (sel) => document.querySelector(sel);
@@ -13,15 +13,33 @@
     .map((n) => `<div class="now-item"><dt>${esc(n.label)}</dt><dd${n.from ? ` data-from="${n.from}"` : ""}>${esc(n.text)}</dd></div>`)
     .join("");
 
-  /* ---------- listening room ---------- */
-  const room = $("#music");
+  /* ---------- off the clock: tabs ---------- */
+  const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
+  function showTab(id, focus) {
+    tabs.forEach((t) => {
+      const on = t.getAttribute("aria-controls") === id;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      if (on && focus) t.focus();
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => showTab(t.getAttribute("aria-controls")));
+    t.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) { e.preventDefault(); showTab(tabs[(i + step + tabs.length) % tabs.length].getAttribute("aria-controls"), true); }
+    });
+  });
+  window.OffClock = { show: showTab };
+
+  /* ---------- records ---------- */
   const crate = $("#crate");
-  const bgA = $("#music-bg"), bgB = $("#music-bg-next");
   const disc = $("#disc"), discImg = $("#disc-img");
   const turntable = $("#turntable");
   const power = $("#power");
   const embed = $("#np-embed");
-  let current = -1, playing = false, front = bgA;
+  let current = -1;
 
   crate.innerHTML = S.artists
     .map((a, i) => `<button type="button" class="sleeve" role="option" aria-selected="false" data-i="${i}">
@@ -32,32 +50,7 @@
     .join("");
   const sleeves = [...crate.querySelectorAll(".sleeve")];
 
-  // average the photo's colour (weighted toward saturated pixels) to tint the room
-  const tintCache = {};
-  function tintOf(src) {
-    return new Promise((res) => {
-      if (tintCache[src]) return res(tintCache[src]);
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement("canvas");
-        c.width = c.height = 24;
-        const x = c.getContext("2d");
-        x.drawImage(img, 0, 0, 24, 24);
-        const d = x.getImageData(0, 0, 24, 24).data;
-        let r = 0, g = 0, b = 0, w = 0;
-        for (let i = 0; i < d.length; i += 4) {
-          const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
-          const wt = (mx - mn) / 255 + 0.05;
-          r += d[i] * wt; g += d[i + 1] * wt; b += d[i + 2] * wt; w += wt;
-        }
-        res((tintCache[src] = [r / w, g / w, b / w].map(Math.round)));
-      };
-      img.onerror = () => res([90, 110, 120]);
-      img.src = src;
-    });
-  }
-
-  async function select(i, { scroll = false } = {}) {
+  function select(i, { scroll = false } = {}) {
     if (i === current) return;
     const a = S.artists[i];
     current = i;
@@ -75,12 +68,6 @@
       turntable.classList.remove("swapping");
     }, reduced ? 0 : 380);
 
-    const back = front === bgA ? bgB : bgA;
-    back.src = a.img;
-    back.classList.add("on");
-    front.classList.remove("on");
-    front = back;
-
     $("#np-genre").textContent = a.genre;
     $("#np-name").textContent = a.name;
     $("#np-record").textContent = a.record;
@@ -89,9 +76,6 @@
     document.querySelectorAll('[data-from="artists"]').forEach((d) => (d.textContent = `${a.name}, on repeat`));
 
     if (embed.firstChild) loadEmbed(); // keep the player in sync if it's already open
-
-    const [r, g, b] = await tintOf(a.img);
-    if (current === i) room.style.setProperty("--tint", `${r}, ${g}, ${b}`);
   }
 
   function loadEmbed() {
@@ -101,7 +85,6 @@
   }
 
   function setPlaying(on) {
-    playing = on;
     turntable.classList.toggle("playing", on);
     power.setAttribute("aria-pressed", on);
     power.setAttribute("aria-label", on ? "Stop the record" : "Start the record");
@@ -120,19 +103,18 @@
     select(n, { scroll: true });
     sleeves[n].focus();
   });
-  power.addEventListener("click", () => setPlaying(!playing));
+  power.addEventListener("click", () => setPlaying(!turntable.classList.contains("playing")));
   $("#np-play").addEventListener("click", () => { loadEmbed(); setPlaying(true); });
 
   select(0);
 
-  /* ---------- screening room ---------- */
+  /* ---------- films ---------- */
   const reel = $("#reel");
-  const glow = $("#screen-glow");
   if (S.links.letterboxd) { const lb = $("#lb-link"); lb.href = S.links.letterboxd; lb.hidden = false; }
 
   reel.innerHTML = S.films
     .map((f) => `<li>
-        <a class="film" href="https://letterboxd.com/film/${f.slug}/" target="_blank" rel="noopener" data-img="${f.img}">
+        <a class="film" href="https://letterboxd.com/film/${f.slug}/" target="_blank" rel="noopener">
           <span class="poster"><img src="${f.img}" alt="${esc(f.title)} poster" loading="lazy" /><span class="glare"></span></span>
           <span class="stub">
             <span class="stub-title">${esc(f.title)}</span>
@@ -147,8 +129,6 @@
   function light(film) {
     reel.classList.toggle("hovering", !!film);
     films.forEach((f) => f.classList.toggle("lit", f === film));
-    if (film) glow.style.backgroundImage = `url("${film.dataset.img}")`;
-    glow.classList.toggle("on", !!film);
   }
   films.forEach((f) => {
     f.addEventListener("pointerenter", () => light(f));
@@ -167,35 +147,6 @@
     }
   });
   reel.addEventListener("pointerleave", () => light(null));
-
-  // dust drifting through the projector beam
-  const dust = $("#dust");
-  if (dust && !reduced) {
-    const c = dust.getContext("2d");
-    let w = 0, h = 0, vis = false;
-    const motes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 1.6 + 0.4, v: Math.random() * 0.0006 + 0.0002, p: Math.random() * 6.28 }));
-    const size = () => { w = dust.clientWidth; h = dust.clientHeight; dust.width = w; dust.height = h; };
-    function frame(t) {
-      requestAnimationFrame(frame);
-      if (!vis) return;
-      c.clearRect(0, 0, w, h);
-      for (const m of motes) {
-        m.y -= m.v; m.x += Math.sin(t / 2000 + m.p) * 0.0003;
-        if (m.y < 0) { m.y = 1; m.x = Math.random(); }
-        // only visible inside the cone of light coming from the top centre
-        const spread = 0.06 + m.y * 0.38;
-        const inBeam = Math.abs(m.x - 0.5) < spread;
-        if (!inBeam) continue;
-        const a = (1 - Math.abs(m.x - 0.5) / spread) * 0.55 * (0.4 + 0.6 * Math.sin(t / 700 + m.p) ** 2);
-        c.fillStyle = `rgba(244, 241, 232, ${a})`;
-        c.beginPath(); c.arc(m.x * w, m.y * h, m.s, 0, 6.29); c.fill();
-      }
-    }
-    addEventListener("resize", size);
-    onView(dust, (v) => (vis = v));
-    size();
-    requestAnimationFrame(frame);
-  }
 
   /* ---------- sea level ---------- */
   const sea = $("#sea");

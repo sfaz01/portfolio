@@ -51,6 +51,10 @@ Everything personal is in `js/data.js`. These are empty today, and the site hide
 | `assets/river-town.*` | DepthWizard's "River Town" demo scene (synthetic), exported from that repo |
 | `vendor/` | three.js, Lenis and chess.js, with their licences |
 
+## After changing CSS or JavaScript
+
+Every stylesheet and script link ends in `?v=2`. Before you publish, find and replace `?v=2` with `?v=3` (then `?v=4`, and so on) in `index.html`, `work/index.html` and `js/sections.js`. Without this, returning visitors can get the new page with an old, saved stylesheet for about ten minutes.
+
 ## Run it locally
 
 ```bash

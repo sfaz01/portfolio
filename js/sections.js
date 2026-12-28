@@ -280,7 +280,7 @@
       slider.addEventListener("input", () => { touched = true; town?.setRise(+slider.value); });
       async function start() {
         try {
-          const { loadTown, mountTown } = await import("./flood.js");
+          const { loadTown, mountTown } = await import("./flood.js?v=2");
           town = mountTown(el, await loadTown(), { reduced, onReport: say });
           el.classList.add("ready");
           town.setRise(+slider.value);
